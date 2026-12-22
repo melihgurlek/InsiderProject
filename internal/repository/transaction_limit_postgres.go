@@ -20,7 +20,7 @@ func NewTransactionLimitPostgresRepository(db *pgxpool.Pool) domain.TransactionL
 	return &transactionLimitPostgresRepository{db: db}
 }
 
-func (r *transactionLimitPostgresRepository) CheckAndRecordTransaction(ctx context.Context, userID int, amount float64, currency string, timestamp time.Time) error {
+func (r *transactionLimitPostgresRepository) CheckAndRecordTransaction(ctx context.Context, userID int, amount domain.Money, currency string, timestamp time.Time) error {
 	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
@@ -47,8 +47,8 @@ func (r *transactionLimitPostgresRepository) CheckAndRecordTransaction(ctx conte
 			}
 		case "daily_total":
 			// Sum of today's transactions + this one <= limit
-			var sum float64
-			err = tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount),0) FROM user_transactions WHERE user_id = $1 AND currency = $2 AND created_at >= date_trunc('day', $3)`, userID, currency, timestamp).Scan(&sum)
+			var sum domain.Money
+			err = tx.QueryRow(ctx, `SELECT ROUND(COALESCE(SUM(amount),0), 2) FROM user_transactions WHERE user_id = $1 AND currency = $2 AND created_at >= date_trunc('day', $3::timestamptz)`, userID, currency, timestamp).Scan(&sum)
 			if err != nil {
 				return fmt.Errorf("query daily total: %w", err)
 			}
@@ -63,7 +63,8 @@ func (r *transactionLimitPostgresRepository) CheckAndRecordTransaction(ctx conte
 			if err != nil {
 				return fmt.Errorf("query tx count: %w", err)
 			}
-			if float64(count+1) > rule.LimitAmount {
+			// For this rule the limit is a count, stored in the same column as amounts.
+			if domain.Money(count+1)*domain.Unit > rule.LimitAmount {
 				return errors.New("transaction count limit exceeded")
 			}
 		case "min_interval":
@@ -90,7 +91,7 @@ func (r *transactionLimitPostgresRepository) CheckAndRecordTransaction(ctx conte
 
 // getActiveRulesForUserTx fetches active rules for a user within a transaction
 func (r *transactionLimitPostgresRepository) getActiveRulesForUserTx(ctx context.Context, tx pgx.Tx, userID int) ([]domain.TransactionLimitRule, error) {
-	rows, err := tx.Query(ctx, `SELECT id, user_id, rule_type, limit_amount, currency, "window", active, created_at, updated_at FROM transaction_limit_rules WHERE user_id = $1 AND active = TRUE`, userID)
+	rows, err := tx.Query(ctx, `SELECT id, user_id, rule_type, ROUND(limit_amount, 2), currency, "window", active, created_at, updated_at FROM transaction_limit_rules WHERE user_id = $1 AND active = TRUE`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +143,7 @@ func (r *transactionLimitPostgresRepository) RemoveRule(ctx context.Context, use
 
 func (r *transactionLimitPostgresRepository) GetRulesForUser(ctx context.Context, userID int) ([]domain.TransactionLimitRule, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, rule_type, limit_amount, currency, "window", active, created_at, updated_at
+		SELECT id, user_id, rule_type, ROUND(limit_amount, 2), currency, "window", active, created_at, updated_at
 		FROM transaction_limit_rules
 		WHERE user_id = $1
 	`, userID)
@@ -166,7 +167,7 @@ func (r *transactionLimitPostgresRepository) GetRulesForUser(ctx context.Context
 	return rules, rows.Err()
 }
 
-func (r *transactionLimitPostgresRepository) RecordTransaction(ctx context.Context, userID int, amount float64, currency string, timestamp time.Time) error {
+func (r *transactionLimitPostgresRepository) RecordTransaction(ctx context.Context, userID int, amount domain.Money, currency string, timestamp time.Time) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO user_transactions (user_id, amount, currency, created_at)
 		VALUES ($1, $2, $3, $4)
@@ -177,11 +178,11 @@ func (r *transactionLimitPostgresRepository) RecordTransaction(ctx context.Conte
 	return nil
 }
 
-func (r *transactionLimitPostgresRepository) GetTransactionSum(ctx context.Context, userID int, window time.Duration, currency string) (float64, error) {
+func (r *transactionLimitPostgresRepository) GetTransactionSum(ctx context.Context, userID int, window time.Duration, currency string) (domain.Money, error) {
 	windowStart := time.Now().Add(-window)
-	var sum float64
+	var sum domain.Money
 	err := r.db.QueryRow(ctx, `
-		SELECT COALESCE(SUM(amount),0) FROM user_transactions
+		SELECT ROUND(COALESCE(SUM(amount),0), 2) FROM user_transactions
 		WHERE user_id = $1 AND currency = $2 AND created_at >= $3
 	`, userID, currency, windowStart).Scan(&sum)
 	if err != nil {

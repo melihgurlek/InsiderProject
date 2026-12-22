@@ -26,7 +26,7 @@ func TestTransactionPostgresRepository_CRUD(t *testing.T) {
 	tx := &domain.Transaction{
 		FromUserID: &u1.ID,
 		ToUserID:   &u2.ID,
-		Amount:     100.0,
+		Amount:     100 * domain.Unit,
 		Type:       "transfer",
 		Status:     "completed",
 	}
@@ -43,7 +43,7 @@ func TestTransactionPostgresRepository_CRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetByID failed: %v", err)
 	}
-	if got == nil || got.Amount != 100.0 {
+	if got == nil || got.Amount != 100*domain.Unit {
 		t.Errorf("GetByID: got %+v, want amount=100.0", got)
 	}
 

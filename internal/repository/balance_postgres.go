@@ -37,75 +37,30 @@ func (r *BalancePostgresRepository) GetByUserID(userID int) (*domain.Balance, er
 	return balance, nil
 }
 
-// Update updates a user's balance with proper locking to prevent race conditions
-func (r *BalancePostgresRepository) Update(balance *domain.Balance) error {
-	// Use a transaction to ensure atomicity and prevent race conditions
-	tx, err := r.pool.Begin(context.Background())
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(context.Background())
-
-	// Lock the row for update to prevent concurrent modifications
-	query := `SELECT user_id, amount, last_updated_at FROM balances WHERE user_id = $1 FOR UPDATE`
-	var currentBalance domain.Balance
-	err = tx.QueryRow(context.Background(), query, balance.UserID).Scan(
-		&currentBalance.UserID, &currentBalance.Amount, &currentBalance.LastUpdatedAt,
-	)
-
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			// User doesn't have a balance record yet, create one
-			insertQuery := `INSERT INTO balances (user_id, amount, last_updated_at) VALUES ($1, $2, NOW())`
-			_, err = tx.Exec(context.Background(), insertQuery, balance.UserID, balance.Amount)
-		}
-	} else {
-		// Update existing balance
-		updateQuery := `UPDATE balances SET amount = $1, last_updated_at = NOW() WHERE user_id = $2`
-		_, err = tx.Exec(context.Background(), updateQuery, balance.Amount, balance.UserID)
-	}
-
-	if err != nil {
-		return err
-	}
-
-	return tx.Commit(context.Background())
-}
-
 // GetHistoricalBalances calculates balance history from transaction data
 func (r *BalancePostgresRepository) GetHistoricalBalance(userID int, limit int) ([]*domain.Balance, error) {
+	// One row per day, newest first, over the last 30 days. The running total starts from the
+	// first transaction ever, not the first in the window, and days without one carry it over.
 	query := `
-		WITH daily_balances AS (
-			SELECT 
-				DATE(created_at) as balance_date,
-				SUM(CASE 
-					WHEN to_user_id = $1 AND type IN ('credit', 'transfer') THEN amount
-					WHEN from_user_id = $1 AND type IN ('debit', 'transfer') THEN -amount
-					ELSE 0 
-				END) as daily_change
-			FROM transactions 
-			WHERE (to_user_id = $1 OR from_user_id = $1) 
-				AND status = 'completed'
-				AND created_at >= CURRENT_DATE - INTERVAL '30 days'
-			GROUP BY DATE(created_at)
-			ORDER BY balance_date DESC
+		WITH daily AS (
+			SELECT
+				created_at::date AS day,
+				SUM(CASE WHEN to_user_id = $1 THEN amount ELSE -amount END) AS change
+			FROM transactions
+			WHERE (to_user_id = $1 OR from_user_id = $1) AND status = 'completed'
+			GROUP BY 1
 		),
-		cumulative_balances AS (
-			SELECT 
-				balance_date,
-				daily_change,
-				SUM(daily_change) OVER (
-					ORDER BY balance_date DESC 
-					ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-				) as cumulative_balance
-			FROM daily_balances
+		days AS (
+			SELECT generate_series(MIN(day), GREATEST(MAX(day), CURRENT_DATE), INTERVAL '1 day')::date AS day
+			FROM daily
 		)
-		SELECT 
-			$1::integer as user_id,
-			cumulative_balance as amount,
-			balance_date as last_updated_at
-		FROM cumulative_balances
-		ORDER BY balance_date DESC
+		SELECT $1::integer, amount, day
+		FROM (
+			SELECT days.day, SUM(COALESCE(daily.change, 0)) OVER (ORDER BY days.day) AS amount
+			FROM days LEFT JOIN daily USING (day)
+		) history
+		WHERE day >= CURRENT_DATE - 30
+		ORDER BY day DESC
 		LIMIT $2
 	`
 

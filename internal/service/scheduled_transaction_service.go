@@ -73,7 +73,7 @@ func (s *ScheduledTransactionServiceImpl) CreateScheduledTransaction(st *domain.
 		Int("id", st.ID).
 		Int("user_id", st.UserID).
 		Str("type", st.Type).
-		Float64("amount", st.Amount).
+		Stringer("amount", st.Amount).
 		Time("schedule_at", st.ScheduleAt).
 		Bool("recurring", st.Recurring).
 		Msg("Scheduled transaction created")
@@ -199,7 +199,7 @@ func (s *ScheduledTransactionServiceImpl) ExecuteSingleScheduledTransaction(st *
 		attribute.Int("scheduled_transaction.id", st.ID),
 		attribute.String("scheduled_transaction.type", st.Type),
 		attribute.Int("scheduled_transaction.user_id", st.UserID),
-		attribute.Float64("scheduled_transaction.amount", st.Amount),
+		attribute.Float64("scheduled_transaction.amount", st.Amount.Float64()),
 		attribute.Bool("scheduled_transaction.recurring", st.Recurring),
 	)
 

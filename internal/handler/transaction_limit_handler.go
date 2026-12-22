@@ -60,7 +60,7 @@ func (h *TransactionLimitHandler) ListRules(w http.ResponseWriter, r *http.Reque
 
 type addRuleRequest struct {
 	RuleType    string        `json:"rule_type"`
-	LimitAmount float64       `json:"limit_amount"`
+	LimitAmount domain.Money  `json:"limit_amount"`
 	Currency    string        `json:"currency"`
 	Window      time.Duration `json:"window"`
 	Active      bool          `json:"active"`

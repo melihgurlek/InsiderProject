@@ -18,7 +18,7 @@ type ScheduledTransaction struct {
 	ID          int        `json:"id"`
 	UserID      int        `json:"user_id"`
 	ToUserID    *int       `json:"to_user_id,omitempty"` // for transfers
-	Amount      float64    `json:"amount"`
+	Amount      Money      `json:"amount"`
 	Type        string     `json:"type"`   // "credit", "debit", "transfer"
 	Status      string     `json:"status"` // "pending", "completed", "failed", "cancelled"
 	ScheduleAt  time.Time  `json:"schedule_at"`

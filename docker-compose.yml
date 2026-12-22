@@ -37,6 +37,10 @@ services:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+      # Applied once, in name order, when the data volume is first created
+      - ./migrations/0001_init.up.sql:/docker-entrypoint-initdb.d/0001_init.sql:ro
+      - ./migrations/0002_scheduled_transactions.up.sql:/docker-entrypoint-initdb.d/0002_scheduled_transactions.sql:ro
+      - ./migrations/0003_transaction_limits.up.sql:/docker-entrypoint-initdb.d/0003_transaction_limits.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s

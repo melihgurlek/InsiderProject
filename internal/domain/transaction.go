@@ -10,7 +10,7 @@ type Transaction struct {
 	ID         int
 	FromUserID *int
 	ToUserID   *int
-	Amount     float64
+	Amount     Money
 	Type       string // credit, debit, transfer
 	Status     string // pending, completed, failed
 	CreatedAt  time.Time

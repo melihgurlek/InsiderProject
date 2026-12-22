@@ -40,11 +40,11 @@ func (h *WorkerHandler) RegisterRoutes(r chi.Router) {
 
 // SubmitTaskRequest represents a request to submit a single task
 type SubmitTaskRequest struct {
-	Type     string  `json:"type" validate:"required,oneof=credit debit transfer"`
-	UserID   int     `json:"user_id" validate:"required,min=1"`
-	ToUserID *int    `json:"to_user_id,omitempty"` // for transfers
-	Amount   float64 `json:"amount" validate:"required,gt=0"`
-	Priority int     `json:"priority,omitempty" validate:"min=0,max=10"`
+	Type     string       `json:"type" validate:"required,oneof=credit debit transfer"`
+	UserID   int          `json:"user_id" validate:"required,min=1"`
+	ToUserID *int         `json:"to_user_id,omitempty"` // for transfers
+	Amount   domain.Money `json:"amount" validate:"required,gt=0"`
+	Priority int          `json:"priority,omitempty" validate:"min=0,max=10"`
 }
 
 // SubmitTaskResponse represents the response for task submission

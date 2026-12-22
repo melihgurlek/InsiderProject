@@ -158,7 +158,7 @@ func (s *BusinessMetricsService) collectTransactionMetrics(ctx context.Context, 
 		totalCounts[txnType]++
 
 		// Track volumes
-		transactionVolumes[txnType][status] += float64(txn.Amount)
+		transactionVolumes[txnType][status] += txn.Amount.Float64()
 
 		// Track success rates
 		if txn.Status == "completed" {
@@ -166,7 +166,7 @@ func (s *BusinessMetricsService) collectTransactionMetrics(ctx context.Context, 
 		}
 
 		// Record transaction amount for histogram
-		metrics.AverageTransactionAmount.WithLabelValues(txnType).Observe(float64(txn.Amount))
+		metrics.AverageTransactionAmount.WithLabelValues(txnType).Observe(txn.Amount.Float64())
 	}
 
 	// Update Prometheus metrics
@@ -210,9 +210,9 @@ func (s *BusinessMetricsService) collectBalanceMetrics(ctx context.Context) {
 			continue
 		}
 		if balance != nil {
-			totalBalance += float64(balance.Amount)
+			totalBalance += balance.Amount.Float64()
 			// Record balance distribution
-			metrics.BalanceDistribution.Observe(float64(balance.Amount))
+			metrics.BalanceDistribution.Observe(balance.Amount.Float64())
 		}
 	}
 
