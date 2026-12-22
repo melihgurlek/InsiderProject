@@ -2,29 +2,10 @@ package service
 
 import (
 	"context"
-	"os"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/melihgurlek/backend-path/internal/repository"
 )
-
-// getTestPool returns a pgxpool.Pool for testing, using the DB_URL env var or a default.
-func getTestPool(t *testing.T) *pgxpool.Pool {
-	dbURL := os.Getenv("DB_URL")
-	if dbURL == "" {
-		dbURL = "postgres://postgres:postgres@localhost:5432/backend_path?sslmode=disable"
-	}
-	config, err := pgxpool.ParseConfig(dbURL)
-	if err != nil {
-		t.Fatalf("failed to parse db config: %v", err)
-	}
-	pool, err := pgxpool.NewWithConfig(context.Background(), config)
-	if err != nil {
-		t.Fatalf("failed to connect to db: %v", err)
-	}
-	return pool
-}
 
 func TestUserServiceImpl_RegisterAndLogin(t *testing.T) {
 	pool := getTestPool(t)

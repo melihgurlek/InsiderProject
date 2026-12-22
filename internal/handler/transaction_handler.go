@@ -48,14 +48,14 @@ func (h *TransactionHandler) Credit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		UserID int     `json:"user_id"`
-		Amount float64 `json:"amount"`
+		UserID int          `json:"user_id"`
+		Amount domain.Money `json:"amount"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.respondError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	err := h.service.Credit(req.UserID, float64(req.Amount))
+	err := h.service.Credit(req.UserID, req.Amount)
 	if err != nil {
 		h.respondError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -73,8 +73,8 @@ func (h *TransactionHandler) Debit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		UserID int     `json:"user_id"`
-		Amount float64 `json:"amount"`
+		UserID int          `json:"user_id"`
+		Amount domain.Money `json:"amount"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -88,7 +88,7 @@ func (h *TransactionHandler) Debit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := h.service.Debit(req.UserID, float64(req.Amount))
+	err := h.service.Debit(req.UserID, req.Amount)
 	if err != nil {
 		h.respondError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -105,9 +105,9 @@ func (h *TransactionHandler) Transfer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		FromUserID int     `json:"from_user_id"`
-		ToUserID   int     `json:"to_user_id"`
-		Amount     float64 `json:"amount"`
+		FromUserID int          `json:"from_user_id"`
+		ToUserID   int          `json:"to_user_id"`
+		Amount     domain.Money `json:"amount"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.respondError(w, http.StatusBadRequest, "invalid request body")
@@ -126,7 +126,7 @@ func (h *TransactionHandler) Transfer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.service.Transfer(req.FromUserID, req.ToUserID, float64(req.Amount))
+	err = h.service.Transfer(req.FromUserID, req.ToUserID, req.Amount)
 	if err != nil {
 		h.respondError(w, http.StatusInternalServerError, err.Error())
 		return

@@ -29,11 +29,21 @@ func TestJWTValidatorImpl_ValidateToken(t *testing.T) {
 			token: generateToken(secret, jwt.MapClaims{
 				"user_id": "u1",
 				"role":    "admin",
+				"jti":     "t1",
 				"exp":     time.Now().Add(time.Hour).Unix(),
 			}, jwt.SigningMethodHS256),
 			expectErr:  false,
 			expectUID:  "u1",
 			expectRole: "admin",
+		},
+		{
+			name: "missing jti",
+			token: generateToken(secret, jwt.MapClaims{
+				"user_id": "u1",
+				"role":    "admin",
+				"exp":     time.Now().Add(time.Hour).Unix(),
+			}, jwt.SigningMethodHS256),
+			expectErr: true,
 		},
 		{
 			name: "invalid signature",

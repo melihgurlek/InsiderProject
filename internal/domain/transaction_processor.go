@@ -8,7 +8,7 @@ type TransactionTask struct {
 	Type     string // "credit", "debit", "transfer"
 	UserID   int
 	ToUserID *int // for transfers
-	Amount   float64
+	Amount   Money
 	Priority int // higher number = higher priority
 }
 

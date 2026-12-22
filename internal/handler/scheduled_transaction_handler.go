@@ -39,15 +39,15 @@ func (h *ScheduledTransactionHandler) RegisterRoutes(r chi.Router) {
 
 // CreateScheduledTransactionRequest represents a request to create a scheduled transaction
 type CreateScheduledTransactionRequest struct {
-	UserID      int       `json:"user_id"`
-	ToUserID    *int      `json:"to_user_id,omitempty"`
-	Amount      float64   `json:"amount"`
-	Type        string    `json:"type"`
-	ScheduleAt  time.Time `json:"schedule_at"`
-	Recurring   bool      `json:"recurring"`
-	Recurrence  string    `json:"recurrence,omitempty"`
-	MaxRuns     *int      `json:"max_runs,omitempty"`
-	Description string    `json:"description,omitempty"`
+	UserID      int          `json:"user_id"`
+	ToUserID    *int         `json:"to_user_id,omitempty"`
+	Amount      domain.Money `json:"amount"`
+	Type        string       `json:"type"`
+	ScheduleAt  time.Time    `json:"schedule_at"`
+	Recurring   bool         `json:"recurring"`
+	Recurrence  string       `json:"recurrence,omitempty"`
+	MaxRuns     *int         `json:"max_runs,omitempty"`
+	Description string       `json:"description,omitempty"`
 }
 
 // CreateScheduledTransaction handles creation of a new scheduled transaction
@@ -139,12 +139,12 @@ func (h *ScheduledTransactionHandler) ListUserScheduledTransactions(w http.Respo
 
 // UpdateScheduledTransactionRequest represents a request to update a scheduled transaction
 type UpdateScheduledTransactionRequest struct {
-	Amount      *float64   `json:"amount,omitempty" validate:"omitempty,gt=0"`
-	ScheduleAt  *time.Time `json:"schedule_at,omitempty"`
-	Recurring   *bool      `json:"recurring,omitempty"`
-	Recurrence  *string    `json:"recurrence,omitempty" validate:"omitempty,oneof=daily weekly monthly yearly"`
-	MaxRuns     *int       `json:"max_runs,omitempty" validate:"omitempty,min=1"`
-	Description *string    `json:"description,omitempty"`
+	Amount      *domain.Money `json:"amount,omitempty" validate:"omitempty,gt=0"`
+	ScheduleAt  *time.Time    `json:"schedule_at,omitempty"`
+	Recurring   *bool         `json:"recurring,omitempty"`
+	Recurrence  *string       `json:"recurrence,omitempty" validate:"omitempty,oneof=daily weekly monthly yearly"`
+	MaxRuns     *int          `json:"max_runs,omitempty" validate:"omitempty,min=1"`
+	Description *string       `json:"description,omitempty"`
 }
 
 // Validate checks the request data. This method is called by the new middleware.

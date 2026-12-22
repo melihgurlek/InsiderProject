@@ -144,7 +144,7 @@ func (p *TransactionProcessorImpl) SubmitTask(ctx context.Context, task *domain.
 		attribute.String("task.id", task.ID),
 		attribute.String("task.type", task.Type),
 		attribute.Int("task.user_id", task.UserID),
-		attribute.Float64("task.amount", task.Amount),
+		attribute.Float64("task.amount", task.Amount.Float64()),
 		attribute.Int("task.priority", task.Priority),
 	)
 
@@ -224,7 +224,7 @@ func (w *worker) processTask(task *domain.TransactionTask) {
 		attribute.String("task.id", task.ID),
 		attribute.String("task.type", task.Type),
 		attribute.Int("task.user_id", task.UserID),
-		attribute.Float64("task.amount", task.Amount),
+		attribute.Float64("task.amount", task.Amount.Float64()),
 		attribute.Int("worker.id", w.id),
 	)
 

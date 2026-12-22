@@ -31,7 +31,7 @@ func TestTransactionServiceImpl_CreditDebitTransfer(t *testing.T) {
 	pool := getTestPool(t)
 	txRepo := repository.NewTransactionPostgresRepository(pool)
 	balRepo := repository.NewBalancePostgresRepository(pool)
-	service := NewTransactionService(txRepo, balRepo)
+	service := NewTransactionService(txRepo, repository.NewLedgerPostgresRepository(pool))
 	defer func() {
 		pool.Exec(context.Background(), "DELETE FROM transactions WHERE from_user_id IN (8881,8882) OR to_user_id IN (8881,8882)")
 		pool.Exec(context.Background(), "DELETE FROM balances WHERE user_id IN (8881,8882)")
@@ -64,33 +64,33 @@ func TestTransactionServiceImpl_CreditDebitTransfer(t *testing.T) {
 	}
 
 	// Test Credit
-	err = service.Credit(u1.ID, 200.0)
+	err = service.Credit(u1.ID, 200*domain.Unit)
 	if err != nil {
 		t.Fatalf("Credit failed: %v", err)
 	}
 	bal, err := balRepo.GetByUserID(u1.ID)
-	if err != nil || bal == nil || bal.Amount != 200.0 {
+	if err != nil || bal == nil || bal.Amount != 200*domain.Unit {
 		t.Errorf("Credit: got balance %+v, want 200.0", bal)
 	}
 
 	// Test Debit
-	err = service.Debit(u1.ID, 50.0)
+	err = service.Debit(u1.ID, 50*domain.Unit)
 	if err != nil {
 		t.Fatalf("Debit failed: %v", err)
 	}
 	bal, _ = balRepo.GetByUserID(u1.ID)
-	if bal.Amount != 150.0 {
+	if bal.Amount != 150*domain.Unit {
 		t.Errorf("Debit: got balance %+v, want 150.0", bal)
 	}
 
 	// Test Transfer
-	err = service.Transfer(u1.ID, u2.ID, 100.0)
+	err = service.Transfer(u1.ID, u2.ID, 100*domain.Unit)
 	if err != nil {
 		t.Fatalf("Transfer failed: %v", err)
 	}
 	bal1, _ := balRepo.GetByUserID(u1.ID)
 	bal2, _ := balRepo.GetByUserID(u2.ID)
-	if bal1.Amount != 50.0 || bal2.Amount != 100.0 {
+	if bal1.Amount != 50*domain.Unit || bal2.Amount != 100*domain.Unit {
 		t.Errorf("Transfer: got balances %v, %v; want 50.0, 100.0", bal1.Amount, bal2.Amount)
 	}
 

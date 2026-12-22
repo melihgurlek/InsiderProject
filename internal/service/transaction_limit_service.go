@@ -18,7 +18,7 @@ func NewTransactionLimitService(repo domain.TransactionLimitRepository) domain.T
 }
 
 // Atomically checks all rules and records the transaction if allowed.
-func (s *transactionLimitService) CheckAndRecordTransaction(ctx context.Context, userID int, amount float64, currency string, timestamp time.Time) error {
+func (s *transactionLimitService) CheckAndRecordTransaction(ctx context.Context, userID int, amount domain.Money, currency string, timestamp time.Time) error {
 	return s.repo.CheckAndRecordTransaction(ctx, userID, amount, currency, timestamp)
 }
 

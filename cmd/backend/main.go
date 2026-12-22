@@ -91,7 +91,7 @@ func main() {
 
 	balanceRepo := repository.NewBalancePostgresRepository(pool)
 	transactionRepo := repository.NewTransactionPostgresRepository(pool)
-	transactionService := service.NewTransactionService(transactionRepo, balanceRepo)
+	transactionService := service.NewTransactionService(transactionRepo, repository.NewLedgerPostgresRepository(pool))
 	transactionLimitRepo := repository.NewTransactionLimitPostgresRepository(pool)
 	transactionLimitService := service.NewTransactionLimitService(transactionLimitRepo)
 	transactionLimitHandler := handler.NewTransactionLimitHandler(transactionLimitService)

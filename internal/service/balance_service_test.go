@@ -10,7 +10,7 @@ import (
 )
 
 func TestBalanceServiceImpl_GetHistoricalBalance(t *testing.T) {
-	conn := repository.getTestConn(t)
+	conn := getTestPool(t)
 	balRepo := repository.NewBalancePostgresRepository(conn)
 	service := NewBalanceService(balRepo)
 	userID := 8881
@@ -18,7 +18,7 @@ func TestBalanceServiceImpl_GetHistoricalBalance(t *testing.T) {
 		conn.Exec(context.Background(), "DELETE FROM transactions WHERE from_user_id = $1 OR to_user_id = $1", userID)
 		conn.Exec(context.Background(), "DELETE FROM balances WHERE user_id = $1", userID)
 		conn.Exec(context.Background(), "DELETE FROM users WHERE id = $1", userID)
-		_ = conn.Close(context.Background())
+		conn.Close()
 	}()
 
 	// Insert test user
@@ -32,7 +32,7 @@ func TestBalanceServiceImpl_GetHistoricalBalance(t *testing.T) {
 	tx1 := &domain.Transaction{
 		FromUserID: nil,
 		ToUserID:   &userID,
-		Amount:     200.0,
+		Amount:     200 * domain.Unit,
 		Type:       "credit",
 		Status:     "completed",
 		CreatedAt:  daysAgo(3),
@@ -41,7 +41,7 @@ func TestBalanceServiceImpl_GetHistoricalBalance(t *testing.T) {
 	tx2 := &domain.Transaction{
 		FromUserID: &userID,
 		ToUserID:   nil,
-		Amount:     50.0,
+		Amount:     50 * domain.Unit,
 		Type:       "debit",
 		Status:     "completed",
 		CreatedAt:  daysAgo(2),
@@ -50,7 +50,7 @@ func TestBalanceServiceImpl_GetHistoricalBalance(t *testing.T) {
 	tx3 := &domain.Transaction{
 		FromUserID: nil,
 		ToUserID:   &userID,
-		Amount:     30.0,
+		Amount:     30 * domain.Unit,
 		Type:       "credit",
 		Status:     "completed",
 		CreatedAt:  daysAgo(1),
@@ -86,16 +86,16 @@ func TestBalanceServiceImpl_GetHistoricalBalance(t *testing.T) {
 	if bDay3 == nil || bDay2 == nil || bDay1 == nil || bDay0 == nil {
 		t.Errorf("missing expected days in balance history")
 	}
-	if bDay3 != nil && bDay3.Amount != 200.0 {
-		t.Errorf("day -3: got %.2f, want 200.0", bDay3.Amount)
+	if bDay3 != nil && bDay3.Amount != 200*domain.Unit {
+		t.Errorf("day -3: got %s, want 200.0", bDay3.Amount)
 	}
-	if bDay2 != nil && bDay2.Amount != 150.0 {
-		t.Errorf("day -2: got %.2f, want 150.0", bDay2.Amount)
+	if bDay2 != nil && bDay2.Amount != 150*domain.Unit {
+		t.Errorf("day -2: got %s, want 150.0", bDay2.Amount)
 	}
-	if bDay1 != nil && bDay1.Amount != 180.0 {
-		t.Errorf("day -1: got %.2f, want 180.0", bDay1.Amount)
+	if bDay1 != nil && bDay1.Amount != 180*domain.Unit {
+		t.Errorf("day -1: got %s, want 180.0", bDay1.Amount)
 	}
-	if bDay0 != nil && bDay0.Amount != 180.0 {
-		t.Errorf("day 0: got %.2f, want 180.0", bDay0.Amount)
+	if bDay0 != nil && bDay0.Amount != 180*domain.Unit {
+		t.Errorf("day 0: got %s, want 180.0", bDay0.Amount)
 	}
 }

@@ -49,7 +49,7 @@ func TestBalancePostgresRepository_GetHistoricalBalance(t *testing.T) {
 	tx1 := &domain.Transaction{
 		FromUserID: nil,
 		ToUserID:   &userID,
-		Amount:     100.0,
+		Amount:     100 * domain.Unit,
 		Type:       "credit",
 		Status:     "completed",
 		CreatedAt:  daysAgo(3),
@@ -58,7 +58,7 @@ func TestBalancePostgresRepository_GetHistoricalBalance(t *testing.T) {
 	tx2 := &domain.Transaction{
 		FromUserID: &userID,
 		ToUserID:   nil,
-		Amount:     40.0,
+		Amount:     40 * domain.Unit,
 		Type:       "debit",
 		Status:     "completed",
 		CreatedAt:  daysAgo(2),
@@ -67,7 +67,7 @@ func TestBalancePostgresRepository_GetHistoricalBalance(t *testing.T) {
 	tx3 := &domain.Transaction{
 		FromUserID: nil,
 		ToUserID:   &userID,
-		Amount:     60.0,
+		Amount:     60 * domain.Unit,
 		Type:       "credit",
 		Status:     "completed",
 		CreatedAt:  daysAgo(1),
@@ -103,16 +103,16 @@ func TestBalancePostgresRepository_GetHistoricalBalance(t *testing.T) {
 	if bDay3 == nil || bDay2 == nil || bDay1 == nil || bDay0 == nil {
 		t.Errorf("missing expected days in balance history")
 	}
-	if bDay3 != nil && bDay3.Amount != 100.0 {
-		t.Errorf("day -3: got %.2f, want 100.0", bDay3.Amount)
+	if bDay3 != nil && bDay3.Amount != 100*domain.Unit {
+		t.Errorf("day -3: got %s, want 100.0", bDay3.Amount)
 	}
-	if bDay2 != nil && bDay2.Amount != 60.0 {
-		t.Errorf("day -2: got %.2f, want 60.0", bDay2.Amount)
+	if bDay2 != nil && bDay2.Amount != 60*domain.Unit {
+		t.Errorf("day -2: got %s, want 60.0", bDay2.Amount)
 	}
-	if bDay1 != nil && bDay1.Amount != 120.0 {
-		t.Errorf("day -1: got %.2f, want 120.0", bDay1.Amount)
+	if bDay1 != nil && bDay1.Amount != 120*domain.Unit {
+		t.Errorf("day -1: got %s, want 120.0", bDay1.Amount)
 	}
-	if bDay0 != nil && bDay0.Amount != 120.0 {
-		t.Errorf("day 0: got %.2f, want 120.0", bDay0.Amount)
+	if bDay0 != nil && bDay0.Amount != 120*domain.Unit {
+		t.Errorf("day 0: got %s, want 120.0", bDay0.Amount)
 	}
 }
